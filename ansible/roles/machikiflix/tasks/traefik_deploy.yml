@@ -6,6 +6,43 @@
     group: root
     mode: '0755'
 
+# Compose cannot change an existing network while containers of other stacks are attached to it
+- name: Read whether the proxy network has IPv6
+  ansible.builtin.command:
+    argv: [docker, network, inspect, proxy, --format, "{% raw %}{{ .EnableIPv6 }}{% endraw %}"]
+  register: machikiflix_proxy_network_ipv6
+  changed_when: false
+  failed_when: false
+
+- name: Stop if the proxy network must be recreated with IPv6
+  ansible.builtin.fail:
+    msg: >-
+      The proxy Docker network exists without IPv6 and must be recreated once, by hand, on the host:
+      systemctl stop media-server servarr torrent traefik && docker network rm proxy;
+      then run this playbook again (it recreates the network when traefik restarts),
+      and finally: systemctl start servarr torrent media-server
+  when:
+    - machikiflix_proxy_network_ipv6.rc == 0
+    - machikiflix_proxy_network_ipv6.stdout | trim != 'true'
+
+# The proxy network has IPv6: Docker then enables IPv6 forwarding on the host, and systemd-networkd
+# stops accepting router advertisements by default, which would drop the host's IPv6 default route.
+# Merged by netplan with the eth0 entry of 50-cloud-init.yaml.
+- name: Keep accepting IPv6 router advertisements once Docker enables forwarding
+  ansible.builtin.copy:
+    dest: /etc/netplan/60-forge-ipv6-accept-ra.yaml
+    content: |
+      # Deploy via ansible (role machikiflix)
+      network:
+        version: 2
+        ethernets:
+          {{ machikiflix_ipv6_interface }}:
+            accept-ra: true
+    owner: root
+    group: root
+    mode: '0600'
+  notify: Apply netplan
+
 - name: Copy traefik configuration files
   ansible.builtin.copy:
     src: "{{ item.src }}"

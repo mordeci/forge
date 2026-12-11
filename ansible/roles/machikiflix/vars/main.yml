@@ -9,3 +9,5 @@ machikiflix_data: /data
 machikiflix_backup_folder: /opt/backups
 # Number of config backups kept per stack
 machikiflix_backup_keep: 3
+# Interface (netplan id) that gets its IPv6 default route from router advertisements
+machikiflix_ipv6_interface: eth0

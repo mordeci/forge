@@ -22,6 +22,11 @@ services:
 networks:
   proxy:
     name: proxy
+    # IPv6 (ULA, NATed by Docker through the host's address): rutracker.org answers in ~20s over the
+    # IPv4 of the connection and instantly over IPv6. Changing this needs the network to be recreated,
+    # see the check in roles/machikiflix/tasks/traefik_deploy.yml
+    enable_ipv6: true
     ipam:
       config:
         - subnet: 172.20.0.0/24
+        - subnet: fd5e:3a91:c47b:1::/64

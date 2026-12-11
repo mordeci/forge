@@ -1,4 +1,9 @@
 ---
+# Listed first: handlers run in this order, the network must be ready before the stacks restart
+- name: Apply netplan
+  ansible.builtin.command: netplan apply
+  changed_when: true
+
 - name: Restart traefik service
   ansible.builtin.systemd:
     name: traefik.service
