@@ -112,6 +112,35 @@ services:
       traefik.http.routers.pinchflat.entrypoints: "web"
       traefik.http.services.pinchflat.loadbalancer.server.port: 8945
 
+  seerr:
+    image: ghcr.io/seerr-team/seerr:v3.5.2@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
+    container_name: "seerr_docker"
+    init: true
+    environment:
+      - TZ=Europe/Paris
+      - API_KEY={{ machikiflix_seerr_api_key }} # also used by the Homepage widget
+    volumes:
+      - {{ machikiflix_arr_folder }}/seerr/config:/app/config
+    healthcheck:
+      test: wget --no-verbose --tries=1 --spider http://localhost:5055/api/v1/settings/public || exit 1
+      start_period: 20s
+      timeout: 3s
+      interval: 15s
+      retries: 3
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    restart: unless-stopped
+    networks:
+      - proxy
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.seerr.service: seerr
+      traefik.http.routers.seerr.rule: "Host(`seerr.machiki.fr`)"
+      traefik.http.routers.seerr.entrypoints: "web"
+      traefik.http.services.seerr.loadbalancer.server.port: 5055
+
   flaresolverr:
     # port 8191
     image: ghcr.io/flaresolverr/flaresolverr:v3.5.2

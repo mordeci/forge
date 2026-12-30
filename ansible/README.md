@@ -149,13 +149,14 @@ est écrasé au prochain lancement du playbook.
 
 Avant le premier lancement :
 
-1. Créer l'enregistrement DNS `homepage.machiki.fr`, identique à celui de `sonarr.machiki.fr`.
+1. Créer les enregistrements DNS `homepage.machiki.fr` et `seerr.machiki.fr`, identiques à celui de `sonarr.machiki.fr`.
 2. Ajouter les secrets des widgets dans le vault (le playbook s'arrête au début s'il en manque un) :
 ```bash
 poetry run ansible-vault edit roles/machikiflix/vars/vault.yml
 ```
 ```yaml
 machikiflix_jellyfin_api_key: <Tableau de bord > Clés API, créer une clé "homepage">
+machikiflix_seerr_api_key: <à générer : openssl rand -hex 32>
 machikiflix_sonarr_api_key: <Settings > General>
 machikiflix_radarr_api_key: <Settings > General>
 machikiflix_prowlarr_api_key: <Settings > General>
@@ -166,6 +167,18 @@ machikiflix_traefik_dashboard_password: <mot de passe de l'utilisateur machiki d
 ```bash
 poetry run ansible-playbook machikiflix.yml
 ```
+
+# Seerr (découvrir et demander des films et séries)
+https://seerr.machiki.fr, dans la stack `servarr`. Au premier lancement, l'assistant demande :
+
+| Service | Adresse | Réglages |
+|---|---|---|
+| Jellyfin | `http://jellyfin:8096` | se connecter avec un compte administrateur, URL externe `https://machikiflix.machiki.fr` |
+| Radarr | `radarr`, port `7878` | clé API, profil de qualité, dossier racine, « serveur par défaut » |
+| Sonarr | `sonarr`, port `8989` | clé API, profil de qualité, dossier racine, « serveur par défaut » |
+
+Les membres de la famille se connectent avec leur compte Jellyfin. Pour qu'une demande parte sans validation, leur donner
+la permission d'approbation automatique (Utilisateurs).
 
 # Edit a secret vault
 ```bash

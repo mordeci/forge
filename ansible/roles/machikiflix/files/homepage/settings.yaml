@@ -16,7 +16,7 @@ layout:
   Machikiflix:
     tab: Accueil
     style: row
-    columns: 2
+    columns: 3
   Films et séries:
     tab: Gestion
     style: row

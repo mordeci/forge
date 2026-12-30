@@ -6,14 +6,24 @@
     group: root
     mode: '0755'
 
+# The Seerr container runs as uid 1000 and cannot fix the owner by itself
+- name: Ensure seerr config directory exists
+  ansible.builtin.file:
+    path: "{{ machikiflix_arr_folder }}/seerr/config"
+    state: directory
+    owner: 1000
+    group: 1000
+    mode: '0755'
+
 - name: Create systemd service for servarr
   ansible.builtin.template:
     src: "{{ item.src }}"
     dest: "{{ item.dest }}"
     owner: root
     group: root
-    mode: '0644'
+    mode: "{{ item.mode }}"
   notify: Restart servarr service
   loop:
-    - { src: "servarr.service.j2", dest: "/etc/systemd/system/servarr.service"}
-    - { src: "docker-compose-servarr.yml.j2", dest: "{{ machikiflix_servarr_folder }}/docker-compose.yml" }
+    - { src: "servarr.service.j2", dest: "/etc/systemd/system/servarr.service", mode: "0644" }
+    # Contains the Seerr API key
+    - { src: "docker-compose-servarr.yml.j2", dest: "{{ machikiflix_servarr_folder }}/docker-compose.yml", mode: "0600" }

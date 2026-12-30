@@ -18,6 +18,17 @@
           showEpisodeNumber: true
           fields: ["movies", "series", "episodes"]
 
+    - Seerr:
+        icon: seerr.png
+        href: https://seerr.machiki.fr
+        description: Découvrir et demander des films et des séries
+        siteMonitor: http://seerr:5055
+        widget:
+          type: seerr
+          url: http://seerr:5055
+          key: "{{HOMEPAGE_VAR_SEERR_API_KEY}}"
+          fields: ["pending", "processing", "available"]
+
     - Prochaines sorties:
         icon: mdi-calendar-month
         description: Films et épisodes attendus

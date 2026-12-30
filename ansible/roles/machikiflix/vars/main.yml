@@ -13,6 +13,7 @@ machikiflix_backup_keep: 3
 # Vault variables (without the machikiflix_ prefix) given to Homepage as HOMEPAGE_VAR_<NAME>
 machikiflix_homepage_secrets:
   - jellyfin_api_key
+  - seerr_api_key
   - sonarr_api_key
   - radarr_api_key
   - prowlarr_api_key
