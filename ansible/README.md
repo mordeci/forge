@@ -134,6 +134,44 @@ VM taguée `beammp` (+ `base`). Binaire officiel BeamMP-Server installé comme s
 poetry run ansible-playbook beammp.yml
 ```
 
+# Sauvegarde des configurations (avant une mise à jour)
+[scripts/backup_homelab.py](../scripts/backup_homelab.py) copie sur le PC ce que les playbooks ne savent pas recréer.
+À lancer depuis WSL, à la racine du dépôt. `--check` vérifie les accès et les tailles sans rien arrêter ni copier :
+```bash
+python3 scripts/backup_homelab.py --check
+```
+```bash
+python3 scripts/backup_homelab.py
+```
+
+| Cible | Contenu | Service arrêté pendant la copie |
+|---|---|---|
+| `pki` | Clés et base de l'autorité de certification | `step-ca` |
+| `servarr` | Sonarr, Radarr, Prowlarr, Bazarr, Seerr, Pinchflat | `servarr` |
+| `torrent` | qBittorrent | `torrent` |
+| `jellyfin` | Jellyfin (sans le cache) | `media-server` |
+| `proxmox` | `/etc` du Proxmox principal et sauvegardes de jeux | aucun |
+
+- Les archives vont dans `/mnt/e/backups/homelab/<date>/` (`--dest` pour changer), `--only servarr pki` limite les cibles.
+- Un fichier `.partial` est une copie ratée : ne pas l'utiliser. Le script se termine alors par `INCOMPLET`.
+- Les anciennes sauvegardes ne sont jamais supprimées : faire le ménage à la main.
+- Les archives contiennent des clés privées et des clés API : ne jamais les partager ni les commiter.
+- **Non sauvegardés** : les médias (`/data`), les disques des VMs, le serveur gaming, les mots de passe des vaults Ansible
+  (`~/.ansible_vault_credentials`, à garder dans un gestionnaire de mots de passe).
+
+Restaurer une cible, ici `servarr` : arrêter le service, mettre l'ancien dossier de côté (ne pas extraire par-dessus,
+une base SQLite pourrait être corrompue), extraire, relancer.
+```bash
+ssh root@192.168.1.204 'systemctl stop servarr && mv /opt/arr /opt/arr.old && mv /opt/pinchflat /opt/pinchflat.old'
+```
+```bash
+ssh root@192.168.1.204 'tar -xzpf - --numeric-owner -C /' < /mnt/e/backups/homelab/<date>/servarr.tar.gz
+```
+```bash
+ssh root@192.168.1.204 'systemctl start servarr'
+```
+Ne pas extraire l'archive `proxmox` telle quelle sur `/` : y reprendre les fichiers utiles un par un.
+
 # Bot Discord : allumer / éteindre le serveur gaming
 Bot Discord (conteneur LXC tagué `power_bot` sur le Proxmox principal) : Wake-on-LAN du serveur gaming, démarrage et
 arrêt des jeux via l'API Proxmox. Mise en place (Discord, Wake-on-LAN, token Proxmox, LXC) :
