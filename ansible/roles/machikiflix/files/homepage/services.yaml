@@ -1,0 +1,144 @@
+---
+# {{HOMEPAGE_VAR_...}} are replaced by Homepage with the variables of its compose file.
+# "url" and "siteMonitor" use the docker network, "href" is the link opened by the browser.
+- Machikiflix:
+    - Jellyfin:
+        icon: jellyfin.png
+        href: https://machikiflix.machiki.fr
+        description: Regarder les films et les séries
+        siteMonitor: http://jellyfin:8096
+        widget:
+          type: jellyfin
+          url: http://jellyfin:8096
+          key: "{{HOMEPAGE_VAR_JELLYFIN_API_KEY}}"
+          version: 2 # Jellyfin >= 12
+          enableBlocks: true
+          enableNowPlaying: true
+          enableMediaControl: false # no pause button on what the others are watching
+          showEpisodeNumber: true
+          fields: ["movies", "series", "episodes"]
+
+    - Seerr:
+        icon: seerr.png
+        href: https://seerr.machiki.fr
+        description: Découvrir et demander des films et des séries
+        siteMonitor: http://seerr:5055
+        widget:
+          type: seerr
+          url: http://seerr:5055
+          key: "{{HOMEPAGE_VAR_SEERR_API_KEY}}"
+          fields: ["pending", "processing", "available"]
+
+    - Prochaines sorties:
+        icon: mdi-calendar-month
+        description: Films et épisodes attendus
+        widget:
+          type: calendar
+          view: monthly
+          firstDayInWeek: monday
+          showTime: true
+          timezone: Europe/Paris
+          integrations:
+            - type: sonarr
+              service_group: Films et séries
+              service_name: Sonarr
+              baseUrl: https://sonarr.machiki.fr
+            - type: radarr
+              service_group: Films et séries
+              service_name: Radarr
+              baseUrl: https://radarr.machiki.fr
+
+- Films et séries:
+    - Sonarr:
+        icon: sonarr.png
+        href: https://sonarr.machiki.fr
+        description: Séries
+        siteMonitor: http://sonarr:8989
+        widget:
+          type: sonarr
+          url: http://sonarr:8989
+          key: "{{HOMEPAGE_VAR_SONARR_API_KEY}}"
+          enableQueue: true
+
+    - Radarr:
+        icon: radarr.png
+        href: https://radarr.machiki.fr
+        description: Films
+        siteMonitor: http://radarr:7878
+        widget:
+          type: radarr
+          url: http://radarr:7878
+          key: "{{HOMEPAGE_VAR_RADARR_API_KEY}}"
+          enableQueue: true
+
+    - Bazarr:
+        icon: bazarr.png
+        href: https://bazarr.machiki.fr
+        description: Sous-titres
+        siteMonitor: http://bazarr:6767
+        widget:
+          type: bazarr
+          url: http://bazarr:6767
+          key: "{{HOMEPAGE_VAR_BAZARR_API_KEY}}"
+
+- Téléchargements:
+    - qBittorrent:
+        icon: qbittorrent.png
+        href: https://qbittorrent.machiki.fr
+        description: Torrents
+        siteMonitor: http://gluetun:8080
+        widget:
+          type: qbittorrent
+          url: http://gluetun:8080 # qBittorrent uses the network of the gluetun container
+          key: "{{HOMEPAGE_VAR_QBITTORRENT_API_KEY}}"
+          enableLeechProgress: true
+
+    - Prowlarr:
+        icon: prowlarr.png
+        href: https://prowlarr.machiki.fr
+        description: Indexeurs
+        siteMonitor: http://prowlarr:9696
+        widget:
+          type: prowlarr
+          url: http://prowlarr:9696
+          key: "{{HOMEPAGE_VAR_PROWLARR_API_KEY}}"
+
+    # Homepage has no Pinchflat widget
+    - Pinchflat:
+        icon: pinchflat.png
+        href: https://pinchflat.machiki.fr
+        description: Vidéos YouTube
+        siteMonitor: http://pinchflat:8945
+
+- Réseau:
+    - Gluetun:
+        icon: gluetun.png
+        description: VPN des téléchargements
+        widget:
+          type: gluetun
+          url: http://gluetun:8000
+          version: 2 # Gluetun >= 3.40.1
+
+    - Traefik:
+        icon: traefik.png
+        href: https://traefik.guerande.local.net:444/dashboard/
+        description: Reverse proxy
+        widget:
+          type: traefik
+          url: http://traefik
+          headers:
+            Host: traefik.guerande.local.net # the dashboard router only matches this host
+          username: machiki
+          password: "{{HOMEPAGE_VAR_TRAEFIK_DASHBOARD_PASSWORD}}"
+
+    # Homepage has no FlareSolverr widget: read its status page
+    - FlareSolverr:
+        icon: flaresolverr.png
+        description: Contournement de Cloudflare pour Prowlarr
+        siteMonitor: http://flaresolverr:8191
+        widget:
+          type: customapi
+          url: http://flaresolverr:8191
+          mappings:
+            - field: version
+              label: Version

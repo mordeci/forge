@@ -1,0 +1,31 @@
+---
+title: Machiki
+description: Les services de la maison
+language: fr
+theme: dark
+color: slate
+headerStyle: clean
+statusStyle: dot
+useEqualHeights: true
+hideVersion: true
+# The version is pinned in the compose file
+disableUpdateCheck: true
+disableIndexing: true
+
+layout:
+  Machikiflix:
+    tab: Accueil
+    style: row
+    columns: 3
+  Films et séries:
+    tab: Gestion
+    style: row
+    columns: 3
+  Téléchargements:
+    tab: Gestion
+    style: row
+    columns: 3
+  Réseau:
+    tab: Gestion
+    style: row
+    columns: 3

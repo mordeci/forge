@@ -5,7 +5,18 @@ machikiflix_media_server_folder: /opt/media_server
 machikiflix_arr_folder: /opt/arr
 machikiflix_pinchflat_folder: /opt/pinchflat
 machikiflix_gluetun_folder: /opt/gluetun
+machikiflix_homepage_folder: /opt/homepage
 machikiflix_data: /data
 machikiflix_backup_folder: /opt/backups
 # Number of config backups kept per stack
 machikiflix_backup_keep: 3
+# Vault variables (without the machikiflix_ prefix) given to Homepage as HOMEPAGE_VAR_<NAME>
+machikiflix_homepage_secrets:
+  - jellyfin_api_key
+  - seerr_api_key
+  - sonarr_api_key
+  - radarr_api_key
+  - prowlarr_api_key
+  - bazarr_api_key
+  - qbittorrent_api_key
+  - traefik_dashboard_password

@@ -27,5 +27,12 @@
     daemon_reload: true
     enabled: true
 
+- name: Restart homepage service
+  ansible.builtin.systemd:
+    name: homepage.service
+    state: restarted
+    daemon_reload: true
+    enabled: true
+
 - name: "pipx ensurepath"
   ansible.builtin.command: pipx ensurepath

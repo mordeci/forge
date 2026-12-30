@@ -1,0 +1,11 @@
+---
+- greeting:
+    text_size: xl
+    text: Bienvenue à la maison
+
+- datetime:
+    text_size: xl
+    locale: fr
+    format:
+      dateStyle: full
+      timeStyle: short
