@@ -1,4 +1,16 @@
 ---
+# Checked first: a failure later in the play would skip the restart handlers of the other stacks
+- name: Include vault variables
+  ansible.builtin.include_vars:
+    file: vault.yml
+
+- name: Check that the homepage secrets are in the vault
+  ansible.builtin.assert:
+    that: lookup('vars', 'machikiflix_' ~ item, default='') | length > 0
+    fail_msg: "machikiflix_{{ item }} is missing in roles/machikiflix/vars/vault.yml, see the Homepage section of README.md"
+    quiet: true
+  loop: "{{ machikiflix_homepage_secrets }}"
+
 - name: Creating necessary folders
   ansible.builtin.file:
     path: "{{ machikiflix_arr_folder }}"
@@ -79,3 +91,6 @@
   ansible.builtin.include_tasks:
     file: roles/machikiflix/tasks/media_server_deploy.yml
 
+- name: Deploy homepage
+  ansible.builtin.include_tasks:
+    file: roles/machikiflix/tasks/homepage_deploy.yml
