@@ -54,7 +54,11 @@ frontend http-in
 
 frontend https-in
     bind *:444 ssl crt {{ haproxy_cert_path }}
-    
+
+    # Reject connections outside local network
+    acl is_local_network src 192.168.0.0/16 172.20.0.0/24
+    http-request deny if !is_local_network
+
     # Add security headers
     http-response set-header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
     http-response set-header X-Frame-Options "SAMEORIGIN"
