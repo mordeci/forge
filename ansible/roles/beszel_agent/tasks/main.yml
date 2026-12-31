@@ -9,6 +9,8 @@
     group: root
     mode: '0600'
   notify: Restart Beszel agent
+  # The key is read from the hub, which is not asked during a dry run
+  when: not ansible_check_mode
 
 - name: Download the Beszel agent
   ansible.builtin.get_url:
