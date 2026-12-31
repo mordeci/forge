@@ -151,11 +151,14 @@ python3 scripts/backup_homelab.py
 | `torrent` | qBittorrent | `torrent` |
 | `jellyfin` | Jellyfin (sans le cache) | `media-server` |
 | `proxmox` | `/etc` du Proxmox principal et sauvegardes de jeux | aucun |
+| `vzdump` | Dernière sauvegarde complète de chaque conteneur LXC | aucun |
 
 - Les archives vont dans `/mnt/e/backups/homelab/<date>/` (`--dest` pour changer), `--only servarr pki` limite les cibles.
 - Un fichier `.partial` est une copie ratée : ne pas l'utiliser. Le script se termine alors par `INCOMPLET`.
 - Les anciennes sauvegardes ne sont jamais supprimées : faire le ménage à la main.
 - Les archives contiennent des clés privées et des clés API : ne jamais les partager ni les commiter.
+- La cible `vzdump` demande la sauvegarde planifiée du Proxmox : [docs/proxmox-vzdump.md](../docs/proxmox-vzdump.md)
+  (mise en place, test et restauration).
 - **Non sauvegardés** : les médias (`/data`), les disques des VMs, le serveur gaming, les mots de passe des vaults Ansible
   (`~/.ansible_vault_credentials`, à garder dans un gestionnaire de mots de passe).
 
