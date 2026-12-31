@@ -23,7 +23,13 @@ ExecCondition=/usr/bin/step certificate needs-renewal ${CERT_LOCATION}
 ExecStartPre=/usr/bin/step ca bootstrap --force --ca-url {{ haproxy_ca_url }} --fingerprint {{ pki_server_fingerprint }}
 
 ; ExecStart renews the certificate, if ExecStartPre was successful.
-ExecStart=/usr/bin/step ca renew --ca-url {{ haproxy_ca_url }} --force ${CERT_LOCATION} ${KEY_LOCATION}
+; The certificates last 24h and the CA refuses to renew an expired one: after an outage of a few hours,
+; request a new certificate instead, otherwise the renewal would fail forever.
+ExecStart=/usr/bin/bash -c "if openssl x509 -in ${CERT_LOCATION} -noout -checkend 0; \
+    then step ca renew --ca-url {{ haproxy_ca_url }} --force ${CERT_LOCATION} ${KEY_LOCATION}; \
+    else step ca certificate '{{ haproxy_cert_subject }}' ${CERT_LOCATION} ${KEY_LOCATION} --force \
+    --provisioner {{ haproxy_step_ca_provisioner }} \
+    --provisioner-password-file {{ haproxy_step_ca_path }}/provisioner_password.txt; fi"
 
 ; Try to reload or restart the systemd service that relies on this cert-renewer
 ; If the relying service doesn't exist, forge ahead.

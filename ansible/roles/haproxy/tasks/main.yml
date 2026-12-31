@@ -23,6 +23,10 @@
     state: started
     enabled: true
 
+# "--tags haproxy_certificate" renews the certificates without touching haproxy.cfg
 - name: Deploy wildcard certificate
   ansible.builtin.include_tasks:
     file: roles/haproxy/tasks/create_certificate.yml
+    apply:
+      tags: haproxy_certificate
+  tags: haproxy_certificate

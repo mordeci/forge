@@ -75,17 +75,18 @@
 
 - name: Generate step-ca certificate and key (Internal)
   ansible.builtin.command: >
-    step ca certificate "*.guerande.local.net"
+    step ca certificate "{{ haproxy_cert_subject }}"
     "{{ haproxy_cert_dir }}/wildcard.guerande.local.net.crt"
     "{{ haproxy_cert_dir }}/wildcard.guerande.local.net.key"
     --force
-    --provisioner homelab-acme
+    --provisioner {{ haproxy_step_ca_provisioner }}
     --provisioner-password-file "{{ haproxy_step_ca_path }}/provisioner_password.txt"
   changed_when: true
 
 - name: Combine step-ca cert and key into a single PEM file for HAProxy
   ansible.builtin.shell: "cat {{ haproxy_cert_dir }}/wildcard.guerande.local.net.crt {{ haproxy_cert_dir }}/wildcard.guerande.local.net.key > {{ haproxy_cert_path }}"
   changed_when: true
+  notify: Reload HAProxy
 
 - name: Deploy cert-renewer timer
   ansible.builtin.copy:
