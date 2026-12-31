@@ -1,0 +1,12 @@
+# Deploy via ansible (role monitoring): machines added in the web page are deleted at the next start
+systems:
+{% for host in monitoring_beszel_hosts %}
+  - name: {{ host.split('.')[0] }}
+    host: {{ hostvars[host].ansible_host }}
+    users: [{{ monitoring_beszel_email }}]
+{% endfor %}
+{% for system in monitoring_beszel_extra_systems %}
+  - name: {{ system.name }}
+    host: {{ system.host }}
+    users: [{{ monitoring_beszel_email }}]
+{% endfor %}

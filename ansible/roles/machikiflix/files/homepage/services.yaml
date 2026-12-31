@@ -142,3 +142,16 @@
           mappings:
             - field: version
               label: Version
+
+- Surveillance:
+    - Uptime Kuma:
+        icon: uptime-kuma.png
+        href: https://kuma.machiki.fr
+        description: Disponibilité des services
+        siteMonitor: http://uptime-kuma:3001
+
+    - Beszel:
+        icon: beszel.png
+        href: https://beszel.machiki.fr
+        description: Processeur, mémoire et disque des machines
+        siteMonitor: http://beszel:8090

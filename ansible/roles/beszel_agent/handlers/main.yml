@@ -1,0 +1,5 @@
+---
+- name: Restart Beszel agent
+  ansible.builtin.systemd:
+    name: beszel-agent.service
+    state: restarted

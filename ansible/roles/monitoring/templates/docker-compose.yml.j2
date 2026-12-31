@@ -1,0 +1,53 @@
+---
+services:
+  uptime-kuma:
+    image: louislam/uptime-kuma:2.5.14-slim-rootless@sha256:ce95bc850984678ef0b622154b7393bdca0bdaa90a21e1171ce37fe41af637e2
+    container_name: "uptime_kuma"
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TZ: Europe/Paris
+      UPTIME_KUMA_DB_TYPE: sqlite
+    volumes:
+      - {{ monitoring_folder }}/kuma:/app/data
+      # Creates the account and the monitors, run by ansible
+      - {{ monitoring_folder }}/scripts:/app/extra/forge:ro
+    networks:
+      - proxy
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.kuma.service: kuma
+      traefik.http.routers.kuma.rule: "Host(`kuma.machiki.fr`)"
+      traefik.http.routers.kuma.entrypoints: "web"
+      traefik.http.services.kuma.loadbalancer.server.port: 3001
+
+  # Same version as the agents (role beszel_agent)
+  beszel:
+    image: henrygd/beszel:0.22.0@sha256:656c76dd6673ad5ae6455b1eb467f681145822bcaa9269bf7c6841e6241a9fe4
+    container_name: "beszel"
+    restart: unless-stopped
+    user: "1000:1000"
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      TZ: Europe/Paris
+      APP_URL: https://beszel.machiki.fr
+    volumes:
+      - {{ monitoring_folder }}/beszel:/beszel_data
+    ports:
+      # Used by ansible, not reachable from the network
+      - "127.0.0.1:8090:8090"
+    networks:
+      - proxy
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.beszel.service: beszel
+      traefik.http.routers.beszel.rule: "Host(`beszel.machiki.fr`)"
+      traefik.http.routers.beszel.entrypoints: "web"
+      traefik.http.services.beszel.loadbalancer.server.port: 8090
+
+networks:
+  proxy:
+    name: proxy
+    external: true

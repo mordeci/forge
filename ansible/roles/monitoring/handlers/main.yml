@@ -1,0 +1,14 @@
+---
+- name: Restart monitoring service
+  ansible.builtin.systemd:
+    name: monitoring.service
+    state: restarted
+    daemon_reload: true
+    enabled: true
+  # Dry run before the first deployment: the service does not exist yet
+  when: not ansible_check_mode
+
+# The list of machines is only read when the hub starts
+- name: Restart Beszel hub
+  ansible.builtin.command: docker restart beszel
+  changed_when: true

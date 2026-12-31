@@ -1,0 +1,59 @@
+---
+monitoring_folder: /opt/monitoring
+monitoring_kuma_username: machiki
+# Login of the Beszel web page, no mail is sent to it
+monitoring_beszel_email: admin@machiki.fr
+monitoring_beszel_url: http://127.0.0.1:8090
+
+# Inventory groups with an agent, besides this server (same list in monitoring.yml).
+# A machine removed from these lists is deleted from Beszel with its history
+monitoring_beszel_groups:
+  - group_dns
+  - group_haproxy
+  - group_pki
+  - group_power_bot
+# Machines whose agent is installed by hand, see docs/beszel-proxmox.md
+monitoring_beszel_extra_systems: []
+#  - name: proxmox
+#    host: 192.168.1.70
+
+# Alerts of every machine. value: threshold in %, min: minutes over the threshold before the alert (60 at most)
+monitoring_beszel_alerts:
+  - { name: Status, value: 0, min: 5 }
+  - { name: Disk, value: 80, min: 10 }
+  - { name: Memory, value: 90, min: 15 }
+  # Long on purpose: Jellyfin uses the whole CPU when it converts a video
+  - { name: CPU, value: 95, min: 60 }
+  # A systemd service crashed (Discord bot, dnsmasq, step-ca...)
+  - { name: SystemdFailed, value: 0, min: 1 }
+
+# Checked every minute, alert after 3 failed retries
+monitoring_kuma_defaults:
+  type: http
+  method: GET
+  interval: 60
+  retryInterval: 60
+  maxretries: 3
+  timeout: 30
+  accepted_statuscodes: ["200-299"]
+  ignoreTls: false
+  expiryNotification: false
+
+# Any field of a Kuma monitor can be set. A monitor removed from this list has to be deleted in the web page
+monitoring_kuma_monitors:
+  # Same path as a browser: DNS, HAProxy, certificate, Traefik, container. Warns before the certificate expires
+  - { name: Homepage, url: "https://homepage.machiki.fr", expiryNotification: true }
+  - { name: Jellyfin, url: "https://machikiflix.machiki.fr/health" }
+  - { name: Seerr, url: "https://seerr.machiki.fr" }
+  - { name: Sonarr, url: "https://sonarr.machiki.fr/ping" }
+  - { name: Radarr, url: "https://radarr.machiki.fr/ping" }
+  - { name: Prowlarr, url: "https://prowlarr.machiki.fr/ping" }
+  # 401: Bazarr asks for its password, so it is running
+  - { name: Bazarr, url: "https://bazarr.machiki.fr", accepted_statuscodes: ["200-299", "401"] }
+  - { name: qBittorrent, url: "https://qbittorrent.machiki.fr" }
+  - { name: Pinchflat, url: "https://pinchflat.machiki.fr" }
+  - { name: Beszel, url: "http://beszel:8090/api/health" }
+  # Infrastructure, by address: still checked when the DNS is down. Their certificates are not signed by a public CA
+  - { name: Proxmox, url: "https://192.168.1.70:8006", ignoreTls: true }
+  - { name: PKI, url: "https://192.168.1.203:9000/health", ignoreTls: true }
+  - { name: DNS, type: dns, hostname: haproxy.guerande.local.net, dns_resolve_server: 192.168.1.201, dns_resolve_type: A, port: 53 }

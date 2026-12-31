@@ -1,0 +1,96 @@
+---
+- name: Include vault variables
+  ansible.builtin.include_vars:
+    file: vault.yml
+
+- name: Check that the secrets are in the vault
+  ansible.builtin.assert:
+    that:
+      - monitoring_kuma_password | length >= 10
+      - monitoring_beszel_password | length >= 10
+      - monitoring_discord_webhook is match('https://(discord|discordapp)\.com/api/webhooks/[0-9]+/[A-Za-z0-9_-]+$')
+    fail_msg: "Missing or invalid value in roles/monitoring/vars/vault.yml, see the Surveillance section of README.md"
+    quiet: true
+
+# Beszel deletes the machines missing from its list, with their history: stop if the inventory is incomplete
+- name: Check that every group of machines is in the inventory
+  ansible.builtin.assert:
+    that: groups[item] | default([]) | length > 0
+    fail_msg: "No machine in {{ item }}: is the LXC inventory loaded?"
+    quiet: true
+  loop: "{{ monitoring_beszel_groups }}"
+
+- name: Ensure the monitoring directories exist
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.owner }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ monitoring_folder }}", owner: root, mode: '0755' }
+    - { path: "{{ monitoring_folder }}/scripts", owner: root, mode: '0755' }
+    # Written by the containers, which run as user 1000
+    - { path: "{{ monitoring_folder }}/kuma", owner: "1000", mode: '0700' }
+    - { path: "{{ monitoring_folder }}/beszel", owner: "1000", mode: '0700' }
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Copy the script that configures Uptime Kuma
+  ansible.builtin.copy:
+    src: kuma-sync.js
+    dest: "{{ monitoring_folder }}/scripts/kuma-sync.js"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Create systemd service for monitoring
+  ansible.builtin.template:
+    src: monitoring.service.j2
+    dest: /etc/systemd/system/monitoring.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart monitoring service
+
+- name: Deploy monitoring compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ monitoring_folder }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart monitoring service
+
+- name: Start the containers now
+  ansible.builtin.meta: flush_handlers
+
+# Both are configured through their API: nothing to ask during a dry run
+- name: Configure Beszel
+  ansible.builtin.include_tasks:
+    file: beszel.yml
+  when: not ansible_check_mode
+
+- name: Configure Uptime Kuma
+  ansible.builtin.command:
+    cmd: docker exec -i uptime_kuma node extra/forge/kuma-sync.js
+    stdin: "{{ monitoring_kuma_config | to_json }}"
+  register: monitoring_kuma_sync
+  changed_when: monitoring_kuma_sync.stdout | length > 0
+  # The error of the script is shown by the next task
+  failed_when: false
+  no_log: true
+  when: not ansible_check_mode
+  vars:
+    monitoring_kuma_config:
+      username: "{{ monitoring_kuma_username }}"
+      password: "{{ monitoring_kuma_password }}"
+      discordWebhook: "{{ monitoring_discord_webhook }}"
+      monitors: "{{ [monitoring_kuma_defaults] | product(monitoring_kuma_monitors) | map('combine') | list }}"
+
+- name: Show what changed in Uptime Kuma
+  ansible.builtin.assert:
+    that: monitoring_kuma_sync.rc == 0
+    fail_msg: "{{ monitoring_kuma_sync.stderr | default('docker exec failed') }}"
+    success_msg: "{{ monitoring_kuma_sync.stdout_lines | default(['nothing'], true) }}"
+  when: not ansible_check_mode

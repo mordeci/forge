@@ -52,6 +52,8 @@ TARGETS = (
     Target("servarr", MACHIKIFLIX, ("/opt/arr", "/opt/pinchflat"), "servarr.service"),
     Target("torrent", MACHIKIFLIX, ("/opt/torrent/config",), "torrent.service"),
     Target("jellyfin", MACHIKIFLIX, ("/opt/media_server/config",), "media-server.service"),
+    # Uptime Kuma and Beszel: history, and the key of the Beszel hub that the agents accept
+    Target("monitoring", MACHIKIFLIX, ("/opt/monitoring",), "monitoring.service"),
     # /etc/pve holds the definition of the VMs and containers, not their disks
     Target("proxmox", PROXMOX, ("/etc", "/srv/backups/savegames")),
     # Nightly backups of the containers, see docs/proxmox-vzdump.md
