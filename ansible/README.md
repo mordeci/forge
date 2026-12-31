@@ -241,10 +241,8 @@ webhook Discord (Paramètres du serveur > Intégrations > Webhooks) :
 ```bash
 poetry run ansible-vault edit roles/monitoring/vars/vault.yml
 ```
-Puis déployer, dans cet ordre : les noms DNS, la surveillance, les liens de la page d'accueil.
-```bash
-poetry run ansible-playbook dnsmasq.yml
-```
+Les noms `kuma` et `beszel` sont dans la zone DNS publique de `machiki.fr`, comme ceux des autres sites. Déployer la
+surveillance, puis les liens de la page d'accueil :
 ```bash
 poetry run ansible-playbook monitoring.yml
 ```
