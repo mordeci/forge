@@ -106,14 +106,20 @@
     headers:
       Authorization: "{{ monitoring_beszel_login.json.token }}"
     body_format: json
+    # One expression: written key by key, the numbers would be sent as text
     body: "{{ item | combine({'systems': monitoring_beszel_systems, 'overwrite': true}) }}"
   vars:
-    monitoring_beszel_systems: "{{ monitoring_beszel_current.results[1].json['items'] | map(attribute='id') | list }}"
+    monitoring_beszel_machines: "{{ monitoring_beszel_current.results[1].json['items'] }}"
+    monitoring_beszel_overridden: "{{ monitoring_beszel_alert_overrides | selectattr('name', 'equalto', item.name) | map(attribute='system') | list }}"
+    # An override applies to its machine, a general alert to every machine without an override for it
+    monitoring_beszel_names: "{{ [item.system] if item.system is defined
+                              else monitoring_beszel_machines | map(attribute='name') | difference(monitoring_beszel_overridden) }}"
+    monitoring_beszel_systems: "{{ monitoring_beszel_machines | selectattr('name', 'in', monitoring_beszel_names) | map(attribute='id') | list }}"
     monitoring_beszel_up_to_date: "{{ monitoring_beszel_current.results[2].json['items'] | selectattr('name', 'equalto', item.name)
                                    | selectattr('value', 'equalto', item.value) | selectattr('min', 'equalto', item.min)
                                    | map(attribute='system') | list }}"
-  loop: "{{ monitoring_beszel_alerts }}"
+  loop: "{{ monitoring_beszel_alerts + monitoring_beszel_alert_overrides }}"
   loop_control:
-    label: "{{ item.name }}"
+    label: "{{ item.name }} {{ item.system | default('') }}"
   changed_when: true
   when: monitoring_beszel_systems | difference(monitoring_beszel_up_to_date) | length > 0
