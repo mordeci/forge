@@ -19,7 +19,7 @@
 
 - name: Download and add Smallstep GPG key
   ansible.builtin.get_url:
-    url: https://packages.smallstep.com/keys/apt/Frepo-signing-key.gpg
+    url: https://packages.smallstep.com/keys/apt/repo-signing-key.gpg
     dest: /etc/apt/trusted.gpg.d/smallstep.asc
     mode: '0644' # Ensure permissions are correct
   when: "'step-cli' not in ansible_facts.packages"
