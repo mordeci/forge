@@ -3,10 +3,12 @@
   ansible.builtin.command:
     cmd: sshd -t
   changed_when: false
-  listen: Reload ssh
+  listen: Restart ssh
 
-- name: Reload sshd
+# Not reloaded: where ssh.socket holds the port (Debian LXC template), a reloaded sshd tries to bind it again and exits.
+# A restart gets the port from systemd and keeps the open sessions.
+- name: Restart sshd
   ansible.builtin.systemd_service:
     name: ssh
-    state: reloaded
-  listen: Reload ssh
+    state: restarted
+  listen: Restart ssh
