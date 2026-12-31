@@ -22,7 +22,7 @@ import tarfile
 import tempfile
 import time
 from contextlib import closing
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 
@@ -41,6 +41,8 @@ class Target:
     paths: tuple[str, ...]
     # systemd unit stopped during the copy, None to copy live
     unit: str | None = None
+    # paths are vzdump folders: only copy the most recent archive of each VM or container
+    latest_dumps: bool = False
 
 
 TARGETS = (
@@ -52,6 +54,8 @@ TARGETS = (
     Target("jellyfin", MACHIKIFLIX, ("/opt/media_server/config",), "media-server.service"),
     # /etc/pve holds the definition of the VMs and containers, not their disks
     Target("proxmox", PROXMOX, ("/etc", "/srv/backups/savegames")),
+    # Nightly backups of the containers, see docs/proxmox-vzdump.md
+    Target("vzdump", PROXMOX, ("/srv/vzdump/dump",), latest_dumps=True),
 )
 
 SSH = (
@@ -100,6 +104,19 @@ def run_remote(host: str, script: str) -> str:
             message = f"clé SSH inconnue, à accepter une fois avec : ssh root@{host} hostname"
         raise BackupError(message)
     return result.stdout
+
+
+def find_latest_dumps(target: Target) -> Target:
+    """Replace the vzdump folders of the target with the most recent archive of each VM or container."""
+    script = f"find {shlex.join(target.paths)} -maxdepth 1 -type f -name 'vzdump-*.zst'"
+    latest: dict[str, str] = {}
+    # vzdump-lxc-100-2026_12_31-03_30_00.tar.zst: the date sorts like the name
+    for path in sorted(run_remote(target.host, script).splitlines()):
+        kind, vmid = Path(path).name.split("-")[1:3]
+        latest[f"{kind}-{vmid}"] = path
+    if not latest:
+        raise BackupError(f"aucune sauvegarde dans {', '.join(target.paths)}")
+    return replace(target, paths=tuple(latest.values()))
 
 
 def check(target: Target) -> tuple[int, bool]:
@@ -211,6 +228,8 @@ def main() -> int:
         if args.only and target.name not in args.only:
             continue
         try:
+            if target.latest_dumps:
+                target = find_latest_dumps(target)
             size, active = check(target)
         except BackupError as error:
             print(f"  {target.name:<9} ÉCHEC : {error}")
