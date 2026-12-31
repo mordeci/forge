@@ -22,6 +22,8 @@
     hosts_entries:
       - { ip_address: "192.168.1.201", domain: "dnsmasq" }
       - { ip_address: "192.168.1.202", domain: "haproxy sonarr radarr prowlarr bazarr qbittorrent traefik pinchflat" }
+      # Not in the public DNS: only for the local network
+      - { ip_address: "192.168.1.202", domain: "kuma.machiki.fr beszel.machiki.fr" }
       - { ip_address: "192.168.1.203", domain: "pki" }
       - { ip_address: "192.168.1.204", domain: "machikiflix" }
       - { ip_address: "192.168.1.70", domain: "proxmox" }

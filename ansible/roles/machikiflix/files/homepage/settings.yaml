@@ -29,3 +29,7 @@ layout:
     tab: Gestion
     style: row
     columns: 3
+  Surveillance:
+    tab: Gestion
+    style: row
+    columns: 3

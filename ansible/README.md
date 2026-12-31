@@ -227,6 +227,39 @@ machikiflix_traefik_dashboard_password: <mot de passe de l'utilisateur machiki d
 poetry run ansible-playbook machikiflix.yml
 ```
 
+# Surveillance (Uptime Kuma et Beszel)
+| Outil | Adresse | Répond à |
+|---|---|---|
+| Uptime Kuma | https://kuma.machiki.fr (utilisateur `machiki`) | « Est-ce que le service répond ? » |
+| Beszel | https://beszel.machiki.fr (`admin@machiki.fr`) | « Est-ce que la machine va bien ? » (processeur, mémoire, disque, services) |
+
+Les deux préviennent sur Discord. Ils tournent sur la VM machikiflix : si le serveur est éteint, ils ne peuvent prévenir
+personne.
+
+Avant le premier déploiement, remplir les deux mots de passe (lettres et chiffres, 10 caractères au moins) et l'adresse du
+webhook Discord (Paramètres du serveur > Intégrations > Webhooks) :
+```bash
+poetry run ansible-vault edit roles/monitoring/vars/vault.yml
+```
+Puis déployer, dans cet ordre : les noms DNS, la surveillance, les liens de la page d'accueil.
+```bash
+poetry run ansible-playbook dnsmasq.yml
+```
+```bash
+poetry run ansible-playbook monitoring.yml
+```
+```bash
+poetry run ansible-playbook machikiflix.yml
+```
+
+Les sondes, les machines et les seuils d'alerte se règlent dans `roles/monitoring/defaults/main.yml`, puis relancer
+`monitoring.yml` (en entier, sans `--limit`) :
+- **Kuma** : une sonde ajoutée à la main dans l'interface est conservée. Une sonde retirée du fichier est à supprimer à la main.
+- **Beszel** : une machine ajoutée à la main est supprimée au redémarrage, seul le fichier compte.
+- Les mots de passe ne servent qu'à la création des comptes. Pour en changer : dans l'interface, puis dans le vault.
+
+L'agent Beszel du serveur Proxmox s'installe à la main : [docs/beszel-proxmox.md](../docs/beszel-proxmox.md).
+
 # Seerr (découvrir et demander des films et séries)
 https://seerr.machiki.fr, dans la stack `servarr`. Au premier lancement, l'assistant demande :
 
