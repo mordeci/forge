@@ -17,6 +17,8 @@ server=1.1.1.1
 # Taille du cache
 cache-size=256
 
-# Si on a besoin de log
+# Démarrages, erreurs et, si dnsmasq_log_queries est activé, toutes les requêtes (rotation : /etc/logrotate.d/dnsmasq)
+log-facility={{ dnsmasq_log_file }}
+{% if dnsmasq_log_queries | bool %}
 log-queries=extra
-log-facility=/var/log/dnsmasq.log
+{% endif %}

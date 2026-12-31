@@ -1,0 +1,4 @@
+---
+dnsmasq_log_file: /var/log/dnsmasq.log
+# Log every DNS query: several lines each, only useful to debug. For a while: -e dnsmasq_log_queries=true
+dnsmasq_log_queries: false

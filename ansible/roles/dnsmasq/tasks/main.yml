@@ -37,12 +37,28 @@
     group: root
     mode: '0644'
 
-- name: Copy dnsmasq.conf to server
-  ansible.builtin.copy:
-    src: dnsmasq.conf
+- name: Deploy dnsmasq.conf
+  ansible.builtin.template:
+    src: dnsmasq.conf.j2
     dest: /etc/dnsmasq.conf
     owner: root
     group: root
     mode: '0644'
+    # A broken file would take the DNS of the whole network down at the restart
+    validate: dnsmasq --test --conf-file=%s
   notify:
     - Restart dnsmasq
+
+- name: Install logrotate
+  ansible.builtin.apt:
+    name: logrotate
+    state: present
+
+# The Debian package ships no rotation for the file set by log-facility
+- name: Rotate the dnsmasq log
+  ansible.builtin.template:
+    src: logrotate.j2
+    dest: /etc/logrotate.d/dnsmasq
+    owner: root
+    group: root
+    mode: '0644'
