@@ -36,6 +36,7 @@
   loop:
     - 'export IONOS_PREFIX="{{ haproxy_ionos_proxy }}"'
     - 'export IONOS_SECRET="{{ haproxy_ionos_token }}"'
+  no_log: true
 
 - name: Issue wildcard certificate via acme.sh
   ansible.builtin.command:
