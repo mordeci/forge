@@ -1,0 +1,18 @@
+---
+# Monitoring: Uptime Kuma (do the services answer?) and Beszel (CPU, memory, disk of the machines), alerts on Discord.
+# The Beszel agents need the public key of the hub: run the whole playbook, without --limit.
+- name: Deploy Uptime Kuma and the Beszel hub
+  hosts: machikiflix.guerande.local.net
+  remote_user: root
+  gather_facts: false
+  roles:
+    - monitoring
+
+- name: Deploy the Beszel agents
+  hosts: machikiflix.guerande.local.net:group_dns:group_haproxy:group_pki:group_power_bot
+  remote_user: root
+  gather_facts: false
+  roles:
+    - role: beszel_agent
+      vars:
+        beszel_agent_key: "{{ hostvars['machikiflix.guerande.local.net']['monitoring_beszel_public_key'] }}"

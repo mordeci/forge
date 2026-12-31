@@ -1,0 +1,119 @@
+---
+- name: Wait for the Beszel hub
+  ansible.builtin.uri:
+    url: "{{ monitoring_beszel_url }}/api/beszel/first-run"
+  register: monitoring_beszel_first_run
+  until: monitoring_beszel_first_run.status == 200
+  retries: 20
+  delay: 3
+
+- name: Create the Beszel account
+  ansible.builtin.uri:
+    url: "{{ monitoring_beszel_url }}/api/beszel/create-user"
+    method: POST
+    body_format: json
+    body:
+      email: "{{ monitoring_beszel_email }}"
+      password: "{{ monitoring_beszel_password }}"
+  no_log: true
+  changed_when: true
+  when: monitoring_beszel_first_run.json.firstRun
+
+- name: List the monitored machines
+  ansible.builtin.template:
+    src: beszel-config.yml.j2
+    dest: "{{ monitoring_folder }}/beszel/config.yml"
+    owner: "1000"
+    group: "1000"
+    mode: '0600'
+  vars:
+    monitoring_beszel_hosts: "{{ [inventory_hostname] + (monitoring_beszel_groups | map('extract', groups) | flatten | unique | sort) }}"
+  notify: Restart Beszel hub
+
+- name: Read the list of machines now
+  ansible.builtin.meta: flush_handlers
+
+- name: Log in to Beszel
+  ansible.builtin.uri:
+    url: "{{ monitoring_beszel_url }}/api/collections/users/auth-with-password"
+    method: POST
+    body_format: json
+    body:
+      identity: "{{ monitoring_beszel_email }}"
+      password: "{{ monitoring_beszel_password }}"
+  register: monitoring_beszel_login
+  until: monitoring_beszel_login.status in [200, 400]
+  retries: 20
+  delay: 3
+  no_log: true
+
+- name: Read the current configuration of Beszel
+  ansible.builtin.uri:
+    url: "{{ monitoring_beszel_url }}/api/{{ item }}"
+    headers:
+      Authorization: "{{ monitoring_beszel_login.json.token }}"
+  register: monitoring_beszel_current
+  no_log: true
+  loop:
+    - beszel/info
+    - collections/systems/records?perPage=500
+    - collections/alerts/records?perPage=500
+    - collections/user_settings/records
+
+- name: Remember the public key of the hub for the agents
+  ansible.builtin.set_fact:
+    monitoring_beszel_public_key: "{{ monitoring_beszel_current.results[0].json.key }}"
+
+# Created by the web page at the first login. Beszel puts its own values in a new record: it is changed by the next task
+- name: Create the notification settings
+  ansible.builtin.uri:
+    url: "{{ monitoring_beszel_url }}/api/collections/user_settings/records"
+    method: POST
+    headers:
+      Authorization: "{{ monitoring_beszel_login.json.token }}"
+    body_format: json
+    body:
+      user: "{{ monitoring_beszel_login.json.record.id }}"
+  register: monitoring_beszel_new_settings
+  no_log: true
+  changed_when: true
+  when: monitoring_beszel_current.results[3].json['items'] | length == 0
+
+- name: Send the Beszel alerts to Discord
+  ansible.builtin.uri:
+    url: "{{ monitoring_beszel_url }}/api/collections/user_settings/records/{{ monitoring_beszel_settings.id }}"
+    method: PATCH
+    headers:
+      Authorization: "{{ monitoring_beszel_login.json.token }}"
+    body_format: json
+    body:
+      settings: "{{ monitoring_beszel_settings.settings | combine(monitoring_beszel_notifications) }}"
+  vars:
+    monitoring_beszel_settings: "{{ (monitoring_beszel_current.results[3].json['items'] + [monitoring_beszel_new_settings.json | default({})]) | first }}"
+    # https://discord.com/api/webhooks/<id>/<token> becomes discord://<token>@<id>
+    monitoring_beszel_notifications:
+      emails: []
+      webhooks:
+        - "{{ monitoring_discord_webhook | regex_replace('^.*/([0-9]+)/([^/]+)$', 'discord://\\2@\\1') }}"
+  no_log: true
+  changed_when: true
+  when: monitoring_beszel_settings.settings | combine(monitoring_beszel_notifications) != monitoring_beszel_settings.settings
+
+- name: Set the Beszel alerts
+  ansible.builtin.uri:
+    url: "{{ monitoring_beszel_url }}/api/beszel/user-alerts"
+    method: POST
+    headers:
+      Authorization: "{{ monitoring_beszel_login.json.token }}"
+    body_format: json
+    body: "{{ item | combine({'systems': monitoring_beszel_systems, 'overwrite': true}) }}"
+  vars:
+    monitoring_beszel_systems: "{{ monitoring_beszel_current.results[1].json['items'] | map(attribute='id') | list }}"
+    monitoring_beszel_up_to_date: "{{ monitoring_beszel_current.results[2].json['items'] | selectattr('name', 'equalto', item.name)
+                                   | selectattr('value', 'equalto', item.value) | selectattr('min', 'equalto', item.min)
+                                   | map(attribute='system') | list }}"
+  loop: "{{ monitoring_beszel_alerts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  changed_when: true
+  when: monitoring_beszel_systems | difference(monitoring_beszel_up_to_date) | length > 0

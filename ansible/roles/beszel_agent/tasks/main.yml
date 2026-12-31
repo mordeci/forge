@@ -1,0 +1,36 @@
+---
+- name: Download the Beszel agent
+  ansible.builtin.get_url:
+    url: "https://github.com/henrygd/beszel/releases/download/v{{ beszel_agent_version }}/beszel-agent_{{ beszel_agent_version }}_linux_amd64.deb"
+    dest: "/var/cache/beszel-agent_{{ beszel_agent_version }}.deb"
+    checksum: "{{ beszel_agent_checksum }}"
+    owner: root
+    group: root
+    mode: '0644'
+  register: beszel_agent_package
+
+# The package creates the beszel user and, where Docker is installed, adds it to the docker group (metrics of the containers)
+- name: Install the Beszel agent
+  ansible.builtin.apt:
+    deb: "/var/cache/beszel-agent_{{ beszel_agent_version }}.deb"
+  notify: Restart Beszel agent
+  # Dry run before the first deployment: the package is not really downloaded, the next tasks would fail
+  when: not (ansible_check_mode and beszel_agent_package is changed)
+
+# Only the hub that owns this key can read the metrics
+- name: Configure the Beszel agent
+  ansible.builtin.template:
+    src: beszel-agent.conf.j2
+    dest: /etc/beszel-agent.conf
+    owner: beszel
+    group: beszel
+    mode: '0600'
+  notify: Restart Beszel agent
+  when: not ansible_check_mode
+
+- name: Ensure the Beszel agent is running and enabled at boot
+  ansible.builtin.systemd:
+    name: beszel-agent.service
+    state: started
+    enabled: true
+  when: not (ansible_check_mode and beszel_agent_package is changed)

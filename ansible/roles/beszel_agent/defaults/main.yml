@@ -1,0 +1,4 @@
+---
+# Same version as the hub (role monitoring)
+beszel_agent_version: 0.22.0
+beszel_agent_checksum: sha256:7dad104310f55f2a0ed1659778dc22b70112614e07d20ae9aab1190df9d80158
