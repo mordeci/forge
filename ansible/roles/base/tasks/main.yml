@@ -9,7 +9,7 @@
 
 - name: Install base packages
   ansible.builtin.apt:
-    name: "{{ base_packages }}"
+    name: "{{ base_packages + (base_is_container | bool | ternary([], base_vm_packages)) }}"
     state: present
     update_cache: true
     cache_valid_time: 3600
@@ -19,6 +19,7 @@
     name: qemu-guest-agent
     state: started
     enabled: true
+  when: not base_is_container | bool
 
 - name: Set timezone
   community.general.timezone:
@@ -39,6 +40,7 @@
     name: fstrim.timer
     state: started
     enabled: true
+  when: not base_is_container | bool
 
 - name: Check root SSH authorized keys
   ansible.builtin.stat:

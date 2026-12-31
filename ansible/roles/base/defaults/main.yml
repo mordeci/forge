@@ -4,14 +4,20 @@ base_timezone: Europe/Paris
 # Run a full upgrade of the system at each playbook run
 base_upgrade: true
 
+# LXC containers have neither a guest agent nor a disk to trim: Proxmox handles both
+base_is_container: "{{ ansible_facts['virtualization_type'] | default('') == 'lxc' }}"
+
 base_packages:
-  - qemu-guest-agent
   - ca-certificates
   - curl
   - gpg
   - vim
   - htop
   - unattended-upgrades
+
+# Added on virtual machines only
+base_vm_packages:
+  - qemu-guest-agent
 
 # Automatic security updates (no automatic reboot)
 base_unattended_upgrades: true

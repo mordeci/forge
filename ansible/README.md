@@ -69,6 +69,24 @@ poetry run ansible-playbook base.yml --limit enshrouded
 ```
 Si une VM est recréée avec la même IP, supprimer l'ancienne empreinte SSH : `ssh-keygen -R <ip>`.
 
+# Configuration de base des conteneurs LXC
+Le playbook `base_lxc.yml` applique le même rôle `base` aux conteneurs LXC **démarrés** : mise à jour complète, mises à
+jour de sécurité automatiques, fuseau horaire, SSH par clé uniquement.
+
+Il traite un conteneur à la fois (bot, PKI, HAProxy, DNS, puis les éventuels nouveaux). Il vérifie que les services qui
+tournaient avant tournent encore, et s'arrête au premier problème sans toucher aux suivants. HAProxy et le DNS sont
+coupés quelques secondes pendant leur mise à jour.
+
+Avant de le lancer, vérifier qu'une sauvegarde récente existe : [docs/proxmox-vzdump.md](../docs/proxmox-vzdump.md).
+```bash
+# Essai à blanc
+poetry run ansible-playbook base_lxc.yml --check --diff
+# Un seul conteneur
+poetry run ansible-playbook base_lxc.yml --limit powerbot.guerande.local.net
+# Tous
+poetry run ansible-playbook base_lxc.yml
+```
+
 # Docker sur les VMs cloud-init
 Le playbook `docker.yml` installe Docker (dépôt officiel, plugin compose) sur les VMs **démarrées** portant
 les tags Proxmox `base` **et** `docker`. Lancer `base.yml` avant.

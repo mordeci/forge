@@ -1,0 +1,44 @@
+---
+# Base configuration of the LXC containers: full upgrade, automatic security updates, SSH with keys only (role base).
+# One container at a time, the DNS after the others. The play stops at the first problem, the next ones are not touched.
+# Run it after a recent backup (docs/proxmox-vzdump.md): a broken container can be restored.
+- name: Base configuration of LXC containers
+  # Hosts keep the order of the pattern: known containers first, then any other one
+  hosts: group_power_bot:group_pki:group_haproxy:group_dns:proxmox_all_lxc:&proxmox_all_lxc:&proxmox_all_running
+  remote_user: root
+  serial: 1
+  gather_facts: true
+  pre_tasks:
+    - name: List the services before the changes
+      ansible.builtin.service_facts:
+
+    - name: Remember the running services
+      ansible.builtin.set_fact:
+        base_lxc_running_before: "{{ ansible_facts['services'] | dict2items | map(attribute='value')
+                                  | selectattr('state', 'equalto', 'running')
+                                  | selectattr('status', 'defined') | selectattr('status', 'equalto', 'enabled')
+                                  | map(attribute='name') | sort }}"
+
+  roles:
+    - base
+
+  post_tasks:
+    - name: Apply pending restarts
+      ansible.builtin.meta: flush_handlers
+
+    # A service that crashes at startup needs a few seconds to show it
+    - name: Wait for the services to settle
+      ansible.builtin.pause:
+        seconds: 10
+
+    - name: List the services after the changes
+      ansible.builtin.service_facts:
+
+    - name: Check that every service is still running
+      ansible.builtin.assert:
+        that: base_lxc_stopped | length == 0
+        fail_msg: "Not running anymore: {{ base_lxc_stopped | join(', ') }}"
+        success_msg: "Still running: {{ base_lxc_running_before | join(', ') }}"
+      vars:
+        base_lxc_stopped: "{{ base_lxc_running_before | difference(ansible_facts['services'] | dict2items
+                           | map(attribute='value') | selectattr('state', 'equalto', 'running') | map(attribute='name')) }}"
