@@ -264,15 +264,14 @@ vault_identity_list = pki@~/.ansible_vault_credentials/.ansible_vault_pki.pass
 openssl x509 -in /tmp/ansible.jwp4vv5y/cert.crt -text -noout
 ```
 
-# Generating hashed password (for the traefik dashboard)
-Install apache2-utils
+# Mot de passe du dashboard Traefik
+Utilisateur `machiki`. Le mot de passe est dans le vault (`machikiflix_traefik_dashboard_password`), Homepage s'en sert
+aussi. Ansible en génère l'empreinte sur le serveur. Pour le changer, modifier cette ligne puis relancer le playbook :
 ```bash
-sudo apt install apache2-utils
+poetry run ansible-vault edit roles/machikiflix/vars/vault.yml
 ```
-
-Run the command
 ```bash
-htpasswd -nb user password
+poetry run ansible-playbook machikiflix.yml
 ```
 
 # Connect to qbittorrent via curl

@@ -6,6 +6,29 @@
     group: root
     mode: '0755'
 
+- name: Install the libraries needed to hash the dashboard password
+  ansible.builtin.apt:
+    name:
+      - python3-passlib
+      - python3-bcrypt
+    state: present
+  register: machikiflix_hash_libraries
+
+# Hashed on the server: neither the password nor its hash is in git. Only written again when the password changes
+- name: Set the password of the traefik dashboard
+  community.general.htpasswd:
+    path: "{{ machikiflix_traefik_folder }}/dashboard-users"
+    name: machiki
+    password: "{{ machikiflix_traefik_dashboard_password }}"
+    hash_scheme: bcrypt
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+  # Dry run before the first deployment: the libraries are not really installed, the module would fail
+  when: not (ansible_check_mode and machikiflix_hash_libraries is changed)
+  notify: Restart traefik service
+
 - name: Copy traefik configuration files
   ansible.builtin.copy:
     src: "{{ item.src }}"
