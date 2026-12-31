@@ -22,10 +22,14 @@ monitoring_beszel_alerts:
   - { name: Status, value: 0, min: 5 }
   - { name: Disk, value: 80, min: 10 }
   - { name: Memory, value: 90, min: 15 }
-  # Long on purpose: Jellyfin uses the whole CPU when it converts a video
   - { name: CPU, value: 95, min: 60 }
   # A systemd service crashed (Discord bot, dnsmasq, step-ca...)
   - { name: SystemdFailed, value: 0, min: 1 }
+
+# Thresholds of one machine, instead of the ones above. system: its name in Beszel
+monitoring_beszel_alert_overrides:
+  # Usually around 4 %, with short peaks: a long one deserves a look, even if it is often Jellyfin converting a video
+  - { system: machikiflix, name: CPU, value: 80, min: 30 }
 
 # Checked every minute, alert after 3 failed retries
 monitoring_kuma_defaults:
