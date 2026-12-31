@@ -1,0 +1,16 @@
+# Deploy via ansible (role dnsmasq)
+{{ dnsmasq_log_file }} {
+    weekly
+    # Checked once a day (logrotate.timer): rotate earlier when the queries are logged
+    maxsize 50M
+    rotate 4
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 dnsmasq root
+    postrotate
+        # USR2: dnsmasq opens its log file again, without any interruption
+        systemctl kill --kill-who=main --signal=USR2 dnsmasq.service
+    endscript
+}
