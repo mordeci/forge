@@ -29,7 +29,7 @@ defaults
     option  forwardfor
     timeout connect 5000
     timeout client  50000
-    timeout server  50000
+    timeout server  200000
     errorfile 400 /etc/haproxy/errors/400.http
     errorfile 403 /etc/haproxy/errors/403.http
     errorfile 408 /etc/haproxy/errors/408.http
@@ -37,6 +37,16 @@ defaults
     errorfile 502 /etc/haproxy/errors/502.http
     errorfile 503 /etc/haproxy/errors/503.http
     errorfile 504 /etc/haproxy/errors/504.http
+    # Start even when the DNS server is not ready yet (Proxmox reboot): the backends are down until it answers
+    default-server init-addr last,libc,none resolvers local_dns resolve-prefer ipv4
+
+resolvers local_dns
+    parse-resolv-conf
+    # Keep the last known addresses while the DNS server is down (30s by default)
+    hold nx 10d
+    hold refused 10d
+    hold timeout 10d
+    hold other 10d
 
 frontend http-in
     bind *:80
