@@ -3,7 +3,9 @@ entryPoints:
     address: ":80"
 
 providers:
-  docker: {}
+  docker:
+    # Only publish the containers with the label traefik.enable=true
+    exposedByDefault: false
 
 api: {}
 
