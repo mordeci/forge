@@ -12,6 +12,28 @@
   # The key is read from the hub, which is not asked during a dry run
   when: not ansible_check_mode
 
+- name: Create the override directory of the Beszel agent service
+  ansible.builtin.file:
+    path: /etc/systemd/system/beszel-agent.service.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+# In an LXC container with Debian 12 (systemd 252), this protection of the package hides the limits of the container:
+# the agent reports the memory of the whole Proxmox server. It adds little here, the agent does not run as root
+- name: Let the Beszel agent see the limits of its container
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/beszel-agent.service.d/10-forge-lxc.conf
+    content: |
+      # Deploy via ansible (role beszel_agent)
+      [Service]
+      ProtectControlGroups=no
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart Beszel agent
+
 - name: Download the Beszel agent
   ansible.builtin.get_url:
     url: "https://github.com/henrygd/beszel/releases/download/v{{ beszel_agent_version }}/beszel-agent_{{ beszel_agent_version }}_linux_amd64.deb"
